@@ -1,12 +1,14 @@
 from rest_framework import generics, permissions
+from .models import Chat, Message, Publication, Story
+from .serializers import ChatSerializer, MessageSerializer, PublicationSerializer, StorySerializer,MessageCreateSerializer
 
-from .models import Chat, Message
-from .serializers import ChatSerializer, MessageSerializer
-
+# --------------------------
+# Существующие Chat и Message
+# --------------------------
 
 class ChatListView(generics.ListAPIView):
     serializer_class = ChatSerializer
-    # permission_classes = (permissions.IsAuthenticated,)
+    permission_classes = (permissions.IsAuthenticated,)
 
     def get_queryset(self):
         return Chat.objects.filter(participants=self.request.user)
@@ -14,7 +16,7 @@ class ChatListView(generics.ListAPIView):
 
 class MessageListView(generics.ListAPIView):
     serializer_class = MessageSerializer
-    # permission_classes = (permissions.IsAuthenticated,)
+    permission_classes = (permissions.IsAuthenticated,)
 
     def get_queryset(self):
         chat_id = self.kwargs['chat_id']
@@ -24,11 +26,49 @@ class MessageListView(generics.ListAPIView):
             qs = qs.filter(id__gt=last_id)
         return qs
 
-
 class MessageCreateView(generics.CreateAPIView):
-    serializer_class = MessageSerializer
-    # permission_classes = (permissions.IsAuthenticated,)
+    serializer_class = MessageCreateSerializer  # <- используем новый сериализатор
+    permission_classes = (permissions.IsAuthenticated,)
 
     def perform_create(self, serializer):
         chat_id = self.kwargs['chat_id']
         serializer.save(chat_id=chat_id, sender=self.request.user)
+
+
+
+
+
+# --------------------------
+# Новые Publication и Story
+# --------------------------
+
+class PublicationListView(generics.ListAPIView):
+    serializer_class = PublicationSerializer
+    permission_classes = (permissions.IsAuthenticated,)
+
+    def get_queryset(self):
+        return Publication.objects.all().order_by('-created_at')
+
+
+class PublicationCreateView(generics.CreateAPIView):
+    serializer_class = PublicationSerializer
+    permission_classes = (permissions.IsAuthenticated,)
+
+    def perform_create(self, serializer):
+        serializer.save(author=self.request.user)
+
+
+class StoryListView(generics.ListAPIView):
+    serializer_class = StorySerializer
+    permission_classes = (permissions.IsAuthenticated,)
+
+    def get_queryset(self):
+        return Story.objects.all().order_by('-created_at')
+
+
+class StoryCreateView(generics.CreateAPIView):
+    serializer_class = StorySerializer
+    permission_classes = (permissions.IsAuthenticated,)
+
+    def perform_create(self, serializer):
+        serializer.save(author=self.request.user)
