@@ -2,17 +2,26 @@ from rest_framework import serializers
 from .models import Chat, Message, Publication, Story
 
 
+
 # --------------------------
 # Существующие модели
 # --------------------------
 
 class MessageSerializer(serializers.ModelSerializer):
-    sender_name = serializers.CharField(source='sender.username', read_only=True)
+    sender = serializers.CharField(source='sender.username', read_only=True)
 
     class Meta:
         model = Message
-        fields = ('id', 'sender_name', 'text')  # оставляем только text для ввода
-        read_only_fields = ('id', 'sender_name')  # id и sender_name только для чтения
+        fields = ('id', 'sender', 'text')  # оставляем только text для ввода
+        read_only_fields = ('id', 'sender_name')
+
+    def get_sender(self,obj):
+        return {
+            "id":obj.sender.id,
+            "username":obj.sender.username
+        }
+
+
 
 
 class ChatSerializer(serializers.ModelSerializer):
@@ -20,10 +29,11 @@ class ChatSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Chat
-        fields = ('id', 'name', 'last_message')
+        fields = ('id', 'name', 'last_message','chat_type')
 
     def get_last_message(self, obj):
-        message = obj.messages.last()
+        message = getattr(obj,"prefched_last_message",None)
+
         if message:
             return MessageSerializer(message).data
         return None
